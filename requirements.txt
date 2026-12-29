@@ -1,0 +1,10 @@
+fastapi>=0.110.0
+uvicorn>=0.27.0
+pydantic>=2.6.0
+PyYAML>=6.0.1
+httpx>=0.27.0
+pytest>=8.0.0
+# Optional production store adapters (used in Docker / production mode)
+# redis>=5.0.0
+# clickhouse-connect>=0.7.0
+# apache-flink>=1.19.0

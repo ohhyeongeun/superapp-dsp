@@ -1,0 +1,48 @@
+name: commerce_live_intent
+domain: commerce
+owner: team-commerce-growth
+description: >
+  Real-time shopping intent signals (product views, cart adds, purchases)
+  for real-time ad bidding, push targeting, and personalized home feed ranking.
+entity_key: user_id
+pii_fields:
+  - user_id
+source_topic: events.commerce.activity.v1
+event_types:
+  - product_viewed
+  - cart_added
+  - order_placed
+aggregations:
+  - feature_name: commerce_events_5m
+    field: price
+    agg: count
+    window_seconds: 300
+  - feature_name: cart_value_sum_1h
+    field: price
+    agg: sum
+    window_seconds: 3600
+skew_mitigation:
+  enabled: true
+  salt_buckets: 12
+  hot_key_threshold_rps: 80
+storage:
+  online:
+    enabled: true
+    ttl_seconds: 43200
+    slo_p99_ms: 10
+  olap:
+    enabled: true
+    retention_days: 180
+    partition_by: event_date
+access_control:
+  allowed_readers:
+    - ads-targeting-service
+    - push-campaign-service
+    - recommendation-service
+  require_pseudonymized_key: true
+reverse_etl:
+  enabled: true
+  destination: ads-targeting-segment-api
+  trigger_expression: "commerce_events_5m >= 3 or cart_value_sum_1h >= 50000"
+  batch_size: 200
+  max_retries: 4

@@ -1,0 +1,52 @@
+name: finance_transfer_velocity
+domain: finance
+owner: team-finance-core
+description: >
+  Real-time transfer frequency and amount aggregations across bank accounts
+  for fraud detection (FDS) and personalized credit/limit recommendations.
+entity_key: user_id
+pii_fields:
+  - user_id
+  - counter_account_no
+source_topic: events.finance.transfer.v1
+event_types:
+  - transfer_completed
+  - transfer_initiated
+aggregations:
+  - feature_name: transfer_count_5m
+    field: amount
+    agg: count
+    window_seconds: 300
+  - feature_name: transfer_amount_sum_1h
+    field: amount
+    agg: sum
+    window_seconds: 3600
+  - feature_name: transfer_amount_max_24h
+    field: amount
+    agg: max
+    window_seconds: 86400
+skew_mitigation:
+  enabled: true
+  salt_buckets: 8
+  hot_key_threshold_rps: 50
+storage:
+  online:
+    enabled: true
+    ttl_seconds: 86400
+    slo_p99_ms: 15
+  olap:
+    enabled: true
+    retention_days: 365
+    partition_by: event_date
+access_control:
+  allowed_readers:
+    - fds-realtime-engine
+    - credit-scoring-service
+    - analytics-olap
+  require_pseudonymized_key: true
+reverse_etl:
+  enabled: true
+  destination: fds-alert-webhook
+  trigger_expression: "transfer_count_5m >= 5 or transfer_amount_sum_1h >= 5000000"
+  batch_size: 100
+  max_retries: 3

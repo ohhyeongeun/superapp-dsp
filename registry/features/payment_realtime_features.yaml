@@ -1,0 +1,48 @@
+name: payment_merchant_affinity
+domain: payment
+owner: team-payment-platform
+description: >
+  Cross-merchant real-time payment features used by cashback recommendation
+  and card benefit personalization engines.
+entity_key: user_id
+pii_fields:
+  - user_id
+  - card_number_last4
+source_topic: events.payment.checkout.v1
+event_types:
+  - payment_approved
+  - payment_cancelled
+aggregations:
+  - feature_name: pay_approved_count_1h
+    field: amount
+    agg: count
+    window_seconds: 3600
+  - feature_name: pay_amount_sum_24h
+    field: amount
+    agg: sum
+    window_seconds: 86400
+  - feature_name: pay_avg_ticket_24h
+    field: amount
+    agg: avg
+    window_seconds: 86400
+skew_mitigation:
+  enabled: true
+  salt_buckets: 16
+  hot_key_threshold_rps: 100
+storage:
+  online:
+    enabled: true
+    ttl_seconds: 172800
+    slo_p99_ms: 10
+  olap:
+    enabled: true
+    retention_days: 730
+    partition_by: event_date
+access_control:
+  allowed_readers:
+    - recommendation-service
+    - ads-targeting-service
+    - analytics-olap
+  require_pseudonymized_key: true
+reverse_etl:
+  enabled: false
