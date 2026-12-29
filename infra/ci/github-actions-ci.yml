@@ -1,0 +1,27 @@
+# Move this file to .github/workflows/ci.yml to enable GitHub Actions CI
+name: DSP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Validate Self-Serve Feature Registry (YAML)
+        run: dsp-cli validate --registry-dir registry/features
+      - name: Run unit & integration tests
+        run: pytest -v
+      - name: Run skew & serving benchmark smoke test
+        run: PYTHONPATH=src python benchmarks/run_benchmarks.py

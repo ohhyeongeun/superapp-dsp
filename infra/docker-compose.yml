@@ -1,0 +1,45 @@
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.1.7
+    command:
+      - redpanda start --overprovisioned --smp 1 --memory 512M
+      - --kafka-addr PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:9092
+    ports:
+      - "9092:9092"
+
+  redis:
+    image: redis:7.2-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+
+  dsp-serving-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      DSP_ONLINE_STORE: redis
+      DSP_REDIS_URL: redis://redis:6379/0
+      DSP_PII_HMAC_SECRET: "${DSP_PII_HMAC_SECRET:-local-dev-secret}"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - clickhouse
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - dsp-serving-api

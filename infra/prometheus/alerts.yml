@@ -1,0 +1,34 @@
+groups:
+  - name: dsp_slo_and_reliability
+    rules:
+      - alert: DSPServingLatencySLOBreach
+        expr: dsp_serving_latency_ms_p99 > 15
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DSP Online Serving p99 latency breached 15ms SLO"
+
+      - alert: DSPPartitionHotKeySkewDetected
+        expr: dsp_stream_partition_skew_ratio > 2.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Stream partition load skew exceeded 2.5x average; verify salting buckets"
+
+      - alert: DSPCircuitBreakerDegradedSpike
+        expr: increase(dsp_serving_degraded_total[5m]) > 50
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Serving tier is falling back due to Online Store failures"
+
+      - alert: DSPBackpressureDLQShedding
+        expr: increase(dsp_stream_backpressure_shed_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Stream engine is shedding events to DLQ due to backpressure"
