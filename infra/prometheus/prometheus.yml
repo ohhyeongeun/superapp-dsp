@@ -6,6 +6,10 @@ rule_files:
   - /etc/prometheus/alerts.yml
 
 scrape_configs:
-  - job_name: "dsp-serving-api"
+  - job_name: "dsp-serving-api-python"
     static_configs:
       - targets: ["dsp-serving-api:8000"]
+
+  - job_name: "dsp-serving-dataplane-go"
+    static_configs:
+      - targets: ["dsp-serving-go:8080"]

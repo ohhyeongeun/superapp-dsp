@@ -34,6 +34,16 @@ services:
       - redis
       - clickhouse
 
+  dsp-serving-go:
+    build:
+      context: ../services/serving-go
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8080"
+      DSP_PII_HMAC_SECRET: "${DSP_PII_HMAC_SECRET:-local-dev-secret}"
+    ports:
+      - "8080:8080"
+
   prometheus:
     image: prom/prometheus:v2.52.0
     volumes:
@@ -43,3 +53,4 @@ services:
       - "9090:9090"
     depends_on:
       - dsp-serving-api
+      - dsp-serving-go

@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 jobs:
-  validate-and-test:
+  python-control-plane:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,3 +25,18 @@ jobs:
         run: pytest -v
       - name: Run skew & serving benchmark smoke test
         run: PYTHONPATH=src python benchmarks/run_benchmarks.py
+
+  go-serving-dataplane:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/serving-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Run Go tests with race detector
+        run: go test -v -race ./...
+      - name: Run Go serving micro-benchmark
+        run: go test -bench=. -benchmem ./internal/server
